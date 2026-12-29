@@ -1,2 +1,6 @@
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+/checkout/*
+  Cache-Control: no-store
+/thank-you/*
+  Cache-Control: no-store
