@@ -23,6 +23,8 @@ NOTE_NEW=r'Every painting is wrapped by me in Mallorca and sent flat, with a sig
 BIO_OLD=re.compile(r'<div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px">.*?</figure>\s*</div>',re.S)
 BIO_NEW='<img src="/assets/bio-window.jpg" alt="Faye Pressly sitting in a stone window in Mallorca, eyes closed, in a white linen shirt" loading="lazy" style="display: block; width: 100%; height: auto">'
 shutil.copy('/home/claude/work/bio/window.jpg',OUT+'/assets/bio-window.jpg')
+COLLECT=[('Each painting is an original, made by hand and signed by me.','Each painting is an original, made by hand and signed by me. There’s only one of each.'),
+ ('Once collected, it will remain here as part of the archive.','Once she’s spoken for, her picture stays here in the archive.')]
 count={'links':0,'note':0,'sent':0}
 for root,_,files in os.walk(OUT):
     for f in files:
@@ -41,6 +43,9 @@ for root,_,files in os.walk(OUT):
         s=re.sub(r'(<a href="/[a-z-]+/"[^>]*) data-work-card="([a-z-]+)">((?:(?!</a>).)*?)<span style="margin: 0 5%; font-size: 12.5px; letter-spacing: 0.08em">(A3 · €\d+)</span>', r'\1>\3<span data-work-price="\2" style="margin: 0 5%; font-size: 12.5px; letter-spacing: 0.08em">\4</span>', s, flags=re.S)
         if f=='index.html' and root==OUT or f=='404.html':
             s,n=BIO_OLD.subn(BIO_NEW,s); assert n==1,('bio',p)
+        if (f=='index.html' and root==OUT) or f=='404.html':
+            for old,new in COLLECT:
+                assert s.count(old)==1,(old,p); s=s.replace(old,new)
         assert 'buy.stripe.com' not in s and 'free collection' not in s, p
         s=s.replace('</body>',AVAIL+'</body>')
         open(p,'w').write(s)
