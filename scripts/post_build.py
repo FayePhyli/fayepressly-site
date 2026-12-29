@@ -25,6 +25,12 @@ BIO_NEW='<img src="/assets/bio-window.jpg" alt="Faye Pressly sitting in a stone 
 shutil.copy('/home/claude/work/bio/window.jpg',OUT+'/assets/bio-window.jpg')
 COLLECT=[('Each painting is an original, made by hand and signed by me.','Each painting is an original, made by hand and signed by me. There’s only one of each.'),
  ('Once collected, it will remain here as part of the archive.','Once she’s spoken for, her picture stays here in the archive.')]
+RENAME=__import__('json').load(open('/home/claude/work/illum/rename.json'))
+RENAME['a7e83df377c1.mp4']='reel-voice.mp4'
+for fn in os.listdir('/home/claude/work/illum/out'): shutil.copy('/home/claude/work/illum/out/'+fn,OUT+'/assets/'+fn)
+shutil.copy('/home/claude/work/reel/out/reel-voice.mp4',OUT+'/assets/reel-voice.mp4')
+for old in RENAME:
+    if os.path.exists(OUT+'/assets/'+old): os.remove(OUT+'/assets/'+old)
 count={'links':0,'note':0,'sent':0}
 for root,_,files in os.walk(OUT):
     for f in files:
@@ -32,6 +38,7 @@ for root,_,files in os.walk(OUT):
         p=os.path.join(root,f); s=open(p).read()
         def link(m):
             count['links']+=1; return f'href="/checkout/?work={LINKS[m.group(1)]}" data-work="{LINKS[m.group(1)]}"'
+        for o,n in RENAME.items(): s=s.replace('/assets/'+o,'/assets/'+n)
         s=re.sub(r'href="https://buy\.stripe\.com/([A-Za-z0-9]+)"',link,s)
         s,n=NOTE_OLD.subn(NOTE_NEW,s); count['note']+=n
         s,n=re.subn(r'Delivery added at checkout\.','Tracked delivery calculated at checkout.',s); count['sent']+=n
