@@ -19,7 +19,10 @@ document.querySelectorAll('[data-work-card]').forEach(function(a){if(w[a.dataset
 ''' % (SOLD_WORD,SOLD_WORD,SOLD_WORD)
 
 NOTE_OLD=re.compile(r'Delivery is to Spain and the EU, or free collection in Palma\.<br>Outside the EU\? Write to me at (<a href="mailto:faye@phyli\.studio"[^>]*>faye@phyli\.studio</a>) and I’ll send you a personal payment link with an accurate delivery quote\.')
-NOTE_NEW=r'Each painting is carefully wrapped in my studio in Mallorca and sent flat, with a signed certificate of authenticity.<br><br>I currently ship to Spain, the UK, selected European countries, the United States, Canada and Australia. Tracked delivery is calculated at checkout.<br><br>For delivery elsewhere, please write to me at \1.<br><br>International orders may be subject to local customs charges and import taxes.'
+NOTE_NEW=r'Every painting is wrapped by me in Mallorca and sent flat, with a signed certificate to prove she’s the real thing.<br><br>I post to Spain, the UK, most of Europe, the US, Canada and Australia. Tracked delivery works itself out at checkout, once it knows where you live.<br><br>Live somewhere else? Write to me at \1. I like a challenge.<br><br>Customs may want a word, and possibly more of your money, for international orders. That part is between you and them.'
+BIO_OLD=re.compile(r'<div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px">.*?</figure>\s*</div>',re.S)
+BIO_NEW='<img src="/assets/bio-window.jpg" alt="Faye Pressly sitting in a stone window in Mallorca, eyes closed, in a white linen shirt" loading="lazy" style="display: block; width: 100%; height: auto">'
+shutil.copy('/home/claude/work/bio/window.jpg',OUT+'/assets/bio-window.jpg')
 count={'links':0,'note':0,'sent':0}
 for root,_,files in os.walk(OUT):
     for f in files:
@@ -36,6 +39,8 @@ for root,_,files in os.walk(OUT):
             s=re.sub(r'(<a href="/%s/" style="display: ?flex[^>]*)>'%slug, r'\1 data-work-card="%s">'%slug, s)
         s=re.sub(r'(data-work-card="[a-z-]+">\s*<span[^>]*><img [^>]*style="display: block; width: 100%; height: auto)"', r'\1; aspect-ratio: 5 / 7; object-fit: cover"', s)
         s=re.sub(r'(<a href="/[a-z-]+/"[^>]*) data-work-card="([a-z-]+)">((?:(?!</a>).)*?)<span style="margin: 0 5%; font-size: 12.5px; letter-spacing: 0.08em">(A3 · €\d+)</span>', r'\1>\3<span data-work-price="\2" style="margin: 0 5%; font-size: 12.5px; letter-spacing: 0.08em">\4</span>', s, flags=re.S)
+        if f=='index.html' and root==OUT or f=='404.html':
+            s,n=BIO_OLD.subn(BIO_NEW,s); assert n==1,('bio',p)
         assert 'buy.stripe.com' not in s and 'free collection' not in s, p
         s=s.replace('</body>',AVAIL+'</body>')
         open(p,'w').write(s)
