@@ -66,8 +66,8 @@ function start(d){
   var appearance={variables:{colorPrimary:'#40462a',colorText:'#2a241c',colorBackground:'#ffffff',borderRadius:'2px',fontFamily:'IBM Plex Mono, ui-monospace, monospace',fontSizeBase:'15px'}};
   return Promise.resolve(stripe.initCheckoutFormSdk({clientSecret:d.client_secret,appearance:appearance})).then(function(checkout){
     var form;
-    // Apple Pay and Google Pay take the address inside the wallet and would skip the delivery calculation, so they are off.
-    try{form=checkout.createForm({expressCheckout:{paymentMethods:{applePay:'never',googlePay:'never'}}})}catch(e){form=checkout.createForm()}
+    // Apple Pay, Google Pay and Link take the address inside the wallet and would skip the delivery calculation, so they are off.
+    try{form=checkout.createForm({expressCheckout:{paymentMethods:{applePay:'never',googlePay:'never',link:'never',paypal:'never',amazonPay:'never',klarna:'never'}}})}catch(e){form=checkout.createForm()}
     form.mount('#checkout-form'); say(''); $('form-card').hidden=false; $('foot').hidden=false;
     return checkout.loadActions().then(function(lr){
       if(lr.type!=='success') return say('The payment form could not load.','Please refresh the page, or write to me at '+MAIL+'.');

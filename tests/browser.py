@@ -40,7 +40,7 @@ with sync_playwright() as pw:
     # first visitor pays
     p.evaluate("window.__emit('confirm',{})"); assert p.evaluate('window.__confirmed')==1
     p.goto(B+'/__pay?id='+sid+'&a='+json.dumps({'country':'AU','postal_code':'2000'})); p.goto(B+'/thank-you/?session_id='+sid); p.wait_for_timeout(1200)
-    assert p.text_content('#msg')=='Thank you. A Current is yours.',p.text_content('#msg'); p.screenshot(path='/home/claude/work/repo/tests/thanks.png')
+    assert p.text_content('#msg').startswith('Thank you, A Current is officially yours') and 'She will be wrapped' in p.text_content('#note'),p.text_content('#msg'); p.screenshot(path='/home/claude/work/repo/tests/thanks.png')
     # sold everywhere
     q.goto(B+'/checkout/?work=a-current'); q.wait_for_timeout(1200); assert 'is spoken for' in q.text_content('#msg')
     q.goto(B+'/a-current/'); q.wait_for_timeout(1200); assert q.locator('a[data-work]').count()==0 and q.get_by_text('Spoken for',exact=True).count()==3

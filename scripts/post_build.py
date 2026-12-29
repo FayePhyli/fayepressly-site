@@ -109,8 +109,8 @@ function start(d){
   var appearance={variables:{colorPrimary:'#40462a',colorText:'#2a241c',colorBackground:'#ffffff',borderRadius:'2px',fontFamily:'IBM Plex Mono, ui-monospace, monospace',fontSizeBase:'15px'}};
   return Promise.resolve(stripe.initCheckoutFormSdk({clientSecret:d.client_secret,appearance:appearance})).then(function(checkout){
     var form;
-    // Apple Pay and Google Pay take the address inside the wallet and would skip the delivery calculation, so they are off.
-    try{form=checkout.createForm({expressCheckout:{paymentMethods:{applePay:'never',googlePay:'never'}}})}catch(e){form=checkout.createForm()}
+    // Apple Pay, Google Pay and Link take the address inside the wallet and would skip the delivery calculation, so they are off.
+    try{form=checkout.createForm({expressCheckout:{paymentMethods:{applePay:'never',googlePay:'never',link:'never',paypal:'never',amazonPay:'never',klarna:'never'}}})}catch(e){form=checkout.createForm()}
     form.mount('#checkout-form'); say(''); $('form-card').hidden=false; $('foot').hidden=false;
     return checkout.loadActions().then(function(lr){
       if(lr.type!=='success') return say('The payment form could not load.','Please refresh the page, or write to me at '+MAIL+'.');
@@ -156,7 +156,7 @@ THANKS=HEAD%('Thank you','')+'''
 var $=function(i){return document.getElementById(i)}, id=new URLSearchParams(location.search).get('session_id')||'';
 $('back').textContent='All paintings';
 fetch('/api/session?session_id='+encodeURIComponent(id)).then(function(r){return r.json()}).then(function(d){
-  if(d.status==='complete'&&d.payment_status==='paid'){ $('msg').textContent='Thank you. '+(d.title||'The painting')+' is yours.'; $('note').innerHTML='I\\u2019ll wrap it in my studio in Mallorca and write to you when it\\u2019s on its way.<br>Your receipt is in your inbox.<br><br>Faye'; }
+  if(d.status==='complete'&&d.payment_status==='paid'){ $('msg').textContent='Thank you, '+(d.title||'your painting')+' is officially yours \ud83d\udc95'; $('note').innerHTML=(d.plural?'They will be wrapped with care in Mallorca and I will write to you personally when they\u2019re on their way.':'She will be wrapped with care in Mallorca and I will write to you personally when she\u2019s on her way.')+' Your receipt is in your inbox.<br><br>Faye, with Love x'; }
   else if(d.status==='complete'){ $('msg').textContent='Thank you. Your payment is being confirmed.'; $('note').textContent='I\\u2019ll write to you as soon as it clears.'; }
   else if(d.status==='open'){ $('msg').textContent='That payment didn\\u2019t go through.'; $('note').innerHTML='Nothing has been taken. <a href="'+(d.page||'/')+'">Go back to the painting</a> to try again.'; }
   else { $('msg').textContent='This checkout has closed.'; $('note').innerHTML='Nothing has been taken. <a href="/">See the paintings</a>, or write to me at <a href="mailto:faye@phyli.studio">faye@phyli.studio</a>.'; }

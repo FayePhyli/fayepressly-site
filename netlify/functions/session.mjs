@@ -1,5 +1,5 @@
 import { stripe, recordSale, release, json } from '../../server/core.mjs';
-import { WORKS } from '../../server/config.mjs';
+import { WORKS, SET } from '../../server/config.mjs';
 
 export const config = { path: '/api/session' };
 
@@ -18,7 +18,7 @@ export default async (req) => {
     const s = await stripe('GET', '/checkout/sessions/' + id);
     if (s.status === 'complete') await recordSale(s);
     const w = WORKS[s.metadata?.work];
-    return json({ status: s.status, payment_status: s.payment_status, title: w?.title || '', page: w ? '/' + (w.page || s.metadata.work) + '/' : '/' });
+    return json({ status: s.status, payment_status: s.payment_status, title: w?.title || '', plural: s.metadata?.work === SET, page: w ? '/' + (w.page || s.metadata.work) + '/' : '/' });
   } catch (e) {
     console.error(e);
     return json({ status: 'unknown' }, 500);
