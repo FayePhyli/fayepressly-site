@@ -21,7 +21,7 @@ document.querySelectorAll('[data-work-card]').forEach(function(a){if(w[a.dataset
 NOTE_OLD=re.compile(r'Delivery is to Spain and the EU, or free collection in Palma\.<br>Outside the EU\? Write to me at (<a href="mailto:faye@phyli\.studio"[^>]*>faye@phyli\.studio</a>) and I’ll send you a personal payment link with an accurate delivery quote\.')
 NOTE_NEW=r'Every painting is wrapped by me in Mallorca and sent flat, with a signed certificate to prove she’s the real thing.<br><br>I post to Spain, the UK, most of Europe, the US, Canada and Australia. Tracked delivery works itself out at checkout, once it knows where you live.<br><br>Live somewhere else? Write to me at \1. I like a challenge.<br><br>Customs may want a word, and possibly more of your money, for international orders. That part is between you and them.'
 BIO_OLD=re.compile(r'<div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px">.*?</figure>\s*</div>',re.S)
-BIO_NEW='<img src="/assets/bio-window.jpg" alt="Faye Pressly sitting in a stone window in Mallorca, eyes closed, in a white linen shirt" loading="lazy" style="display: block; width: 100%; height: auto">'
+BIO_NEW='<div style="width: 100%"><img width="1000" height="1330" src="/assets/bio-window.jpg" alt="Faye Pressly sitting in a stone window in Mallorca, eyes closed, in a white linen shirt" loading="lazy" style="display: block; width: 100%; height: auto; aspect-ratio: 1000 / 1330"></div>'
 shutil.copy('/home/claude/work/bio/window.jpg',OUT+'/assets/bio-window.jpg')
 COLLECT=[('Each painting is an original, made by hand and signed by me.','Each painting is an original, made by hand and signed by me. There’s only one of each.'),
  ('Once collected, it will remain here as part of the archive.','Once she’s spoken for, her picture stays here in the archive.')]
@@ -52,7 +52,7 @@ def illum(slug,s):
         assert s.count(old)==1,(slug,old); s=s.replace(old,new)
     if slug=='trust-the-rising-of-the-sun':
         m=re.search(r'<img src="/assets/[^"]+" alt="The painting on its deckle-edged cotton rag sheet, float-mounted"',s); assert m
-        hand='<img src="/assets/hand-trust.jpg" alt="The painting held in one hand against a white wall, showing its size" loading="lazy" style="display: block; width: 100%; height: auto">\n<div style="padding: 14px 28px 72px; display: flex; justify-content: space-between; align-items: baseline; gap: 16px">\n<span style="font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; white-space: nowrap">In the hand</span>\n<span style="font-family: \'Spectral\', serif; font-style: italic; font-size: 11.5px; text-align: right">A5, as it really is</span>\n</div>\n'
+        hand='<div style="width: 100%"><img width="1000" height="1333" src="/assets/hand-trust.jpg" alt="The painting held in one hand against a white wall, showing its size" loading="lazy" style="display: block; width: 100%; height: auto; aspect-ratio: 1000 / 1333"></div>\n<div style="padding: 14px 28px 72px; display: flex; justify-content: space-between; align-items: baseline; gap: 16px">\n<span style="font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; white-space: nowrap">In the hand</span>\n<span style="font-family: \'Spectral\', serif; font-style: italic; font-size: 11.5px; text-align: right">A5, as it really is</span>\n</div>\n'
         s=s[:m.start()]+hand+s[m.start():]
     s,n=QUOTE.subn(lambda m:m.group(1)+'<br><br>'.join(paras)+m.group(3),s,count=1); assert n==1,(slug,'quote')
     return s
@@ -61,7 +61,7 @@ OG=[('<meta property="og:title" content="Faye Pressly · Original paintings">','
     ('<meta property="og:description" content="Original paintings by Faye Francesca Pressly, made in Mallorca. One of each, sent with a signed certificate of authenticity.">','<meta property="og:description" content="What I couldn’t put into words. Selected original works from Mallorca.">'),
     ('<meta property="og:image" content="https://fayepressly.com/assets/13711de0c57d.jpg">','<meta property="og:image" content="https://fayepressly.com/assets/og-faye-pressly.jpg">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">')]
 SETBLOCK="""<section style="padding: 96px 0 0; display: flex; flex-direction: column; gap: 22px">
-<img src="/assets/8f5aded7e8f7.jpg" alt="All six Illuminations framed together in one sage frame, hung on a deep red wall" loading="lazy" style="display: block; width: 100%; height: auto">
+<div style="width: 100%"><img width="1200" height="1499" src="/assets/8f5aded7e8f7.jpg" alt="All six Illuminations framed together in one sage frame, hung on a deep red wall" loading="lazy" style="display: block; width: 100%; height: auto; aspect-ratio: 1200 / 1499"></div>
 <div style="padding: 6px 28px 0; display: flex; flex-direction: column; gap: 16px">
 <p data-rise="0" style="margin: 0; font-family: 'Spectral', serif; font-size: 17px; line-height: 1.4">All six, together.</p>
 <p style="margin: 0; font-size: 10.5px; letter-spacing: 0.22em; line-height: 1.9; text-transform: uppercase; color: #e3b7b0">Vision. Power. Growth. Money. Letting go. Rest.</p>
