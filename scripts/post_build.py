@@ -77,7 +77,7 @@ a{color:#f2efe9}a:hover{color:#e3b7b0}
 CHECKOUT=HEAD%('Collect','<script src="https://js.stripe.com/endive/stripe.js"></script>')+'''
 <div id="summary" class="sum" hidden>
 <img id="s-img" alt="">
-<div><div id="s-title" class="serif" style="font-style:italic"></div><div id="s-detail" class="small"></div><div id="s-total" class="small" style="opacity:.85"></div></div>
+<div><div id="s-title" class="serif" style="font-style:italic"></div><div id="s-detail" class="small"></div><div style="font-family:'Spectral',serif;font-style:italic;font-size:14px;line-height:1.7">Unframed</div><div id="s-total" class="small" style="opacity:.85"></div></div>
 </div>
 <p id="msg" class="msg serif">One moment.</p>
 <p id="note" class="msg small" hidden></p>
@@ -87,7 +87,7 @@ CHECKOUT=HEAD%('Collect','<script src="https://js.stripe.com/endive/stripe.js"><
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)}, eur=function(c){return '\\u20ac'+(c%100?(c/100).toFixed(2):c/100)};
-var work=new URLSearchParams(location.search).get('work')||'', sessionId=null, deliveryReady=false, lastKey='', busy=false, pending=null, price=0;
+var work=new URLSearchParams(location.search).get('work')||'', sessionId=null, deliveryReady=false, lastKey='', wantedPay=false, busy=false, pending=null, price=0;
 function say(t,note){$('msg').textContent=t;$('msg').hidden=!t;$('note').innerHTML=note||'';$('note').hidden=!note}
 var MAIL='<a href="mailto:faye@phyli.studio">faye@phyli.studio</a>';
 $('back').addEventListener('click',function(e){ if(!sessionId)return; e.preventDefault(); var go=function(){location.href=$('back').href};
@@ -110,7 +110,9 @@ function start(d){
   return Promise.resolve(stripe.initCheckoutFormSdk({clientSecret:d.client_secret,appearance:appearance})).then(function(checkout){
     var form;
     // Apple Pay, Google Pay and Link take the address inside the wallet and would skip the delivery calculation, so they are off.
-    try{form=checkout.createForm({expressCheckout:{paymentMethods:{applePay:'never',googlePay:'never',link:'never',paypal:'never',amazonPay:'never',klarna:'never'}}})}catch(e){form=checkout.createForm()}
+    var tries=[{applePay:'never',googlePay:'never',link:'never',paypal:'never',amazonPay:'never',klarna:'never'},{applePay:'never',googlePay:'never',link:'never'},{applePay:'never',googlePay:'never'}];
+    for(var i=0;i<tries.length&&!form;i++){try{form=checkout.createForm({expressCheckout:{paymentMethods:tries[i]}})}catch(e){console.warn('express option set '+i+' refused',e)}}
+    if(!form) form=checkout.createForm();
     form.mount('#checkout-form'); say(''); $('form-card').hidden=false; $('foot').hidden=false;
     return checkout.loadActions().then(function(lr){
       if(lr.type!=='success') return say('The payment form could not load.','Please refresh the page, or write to me at '+MAIL+'.');
@@ -120,7 +122,7 @@ function start(d){
         busy=true; deliveryReady=false; $('s-total').textContent='Calculating delivery\\u2026'; $('note').hidden=true;
         actions.runServerUpdate(function(){
           return fetch('/api/shipping',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({checkout_session_id:actions.getSession().id,shipping_details:addr})}).then(function(r){return r.json()}).then(function(j){ if(j.type==='error') throw new Error(j.message); return j });
-        }).then(function(){ deliveryReady=true; lastKey=key; total(actions); },function(err){ lastKey=''; $('s-total').textContent=''; say('',(err&&err.message&&err.message.indexOf('faye@')>-1)?err.message.replace('faye@phyli.studio',MAIL):'Delivery could not be calculated. Please check the address, or write to me at '+MAIL+'.'); })
+        }).then(function(){ deliveryReady=true; lastKey=key; total(actions); if(wantedPay){wantedPay=false;say('','Delivery has been added. Please check the total, then press Pay again.')} },function(err){ lastKey=''; $('s-total').textContent=''; say('',(err&&err.message&&err.message.indexOf('faye@')>-1)?err.message.replace('faye@phyli.studio',MAIL):'Delivery could not be calculated. Please check the address, or write to me at '+MAIL+'.'); })
         .then(function(){ busy=false; if(pending){var p=pending;pending=null;update(p[0],p[1])} });
       }
       form.on('change',function(ev){
@@ -130,7 +132,9 @@ function start(d){
         if(key!==lastKey) update(v,key);
       });
       form.on('confirm',function(ev){
+        if(busy){wantedPay=true;return say('','One moment, delivery is being calculated.')}
         if(!deliveryReady) return say('','Please complete your delivery address first so delivery can be calculated.');
+        $('note').hidden=true;
         Promise.resolve(actions.confirm({formConfirmEvent:ev})).catch(function(e){console.error(e)});
       });
     });
