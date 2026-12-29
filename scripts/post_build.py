@@ -31,6 +31,50 @@ for fn in os.listdir('/home/claude/work/illum/out'): shutil.copy('/home/claude/w
 shutil.copy('/home/claude/work/reel/out/reel-voice.mp4',OUT+'/assets/reel-voice.mp4')
 for old in RENAME:
     if os.path.exists(OUT+'/assets/'+old): os.remove(OUT+'/assets/'+old)
+
+# ── Illuminations: notebook-style texts (Faye's chosen direction, 29 Dec) ──
+ILLUM={
+'sensed-before-named':('Volume One · Vision','Vision','Volume I','I',['There is a particular kind of knowing that arrives without a single piece of evidence.','You can feel the shape of something coming, although you couldn’t for the life of you explain what it is. And everyone, quite reasonably, would like a plan.','I have come to trust that strange, wordless interval.','Almost everything I have loved began there.']),
+'a-current':('Volume Three · Power','Power','Volume III','III',['Have you ever felt the atmosphere in a room change with the arrival of one person?','How extraordinary that something entirely invisible can rearrange the behaviour of everyone present.','Power moves like that. Between bodies, through silences, across the length of a dinner table.','Sometimes you feel it.','Sometimes you are it.']),
+'it-branches':('Volume Six · Career Growth','Career Growth','Volume VI','VI',['I sometimes wonder how many perfectly beautiful lives have been mistaken for a lack of ambition.','A forest grows in every conceivable direction. Outwards, upwards, underground. Some things spend years deepening before anything remarkable happens above the surface.','There are so many ways to become more of yourself.']),
+'trust-the-rising-of-the-sun':('Volume Seven · Money','Money','Volume VII','VII',['There is something faintly miraculous about the willingness of a flower to open again each morning.','No guarantee of sunshine. No particular evidence that today will be generous.','I think about this often in relation to money. How much energy I have spent chasing what I might instead have been preparing to receive.']),
+'half-of-how-living-things-grow':('Volume Eleven · Letting Go','Letting Go','Volume XI','XI',['The gardener knows something I have been rather slow to learn.','That you can love a thing, have tended to it for years, have been entirely responsible for its flourishing, and still know that it is time to cut it back.','And then there is the quiet afterwards.','That takes a little faith, too.']),
+'planted-in-the-dark':('Volume Twelve · Rest','Rest','Volume XII','XII',['I used to think that if I rested for long enough, I would eventually want to return to the life I had been living.','Sometimes, in the stillness, an entirely different life begins to suggest itself.','Winter has always known something about this.','It is where we plant what comes next.']),
+}
+QUOTE=re.compile(r'(<p style="margin: 0; font-family: \'Spectral\', serif; font-style: italic; font-size: 14\.5px; line-height: 1\.55">)(.*?)(</p>)',re.S)
+def illum(slug,s):
+    vol,theme,band_old,band_new,paras=ILLUM[slug]
+    n=list(ILLUM).index(slug)+1
+    a='From the Phyli manuscript · '+vol; assert s.count(a)==1,(slug,'label'); s=s.replace(a,theme+' · Phyli, '+band_old)
+    b='Illuminations · '+band_old+'<'; assert s.count(b)==1,(slug,'band',s.count(b)); s=s.replace(b,'Illuminations Nº %02d / 06<'%n)
+    for old,new in [('<div>A5</div>\n<div>One original</div>','<div>A5 · 14.8 × 21 cm / 5.8 × 8.3 in</div>\n<div>One of six original paintings in the Illuminations collection</div>'),
+                    ('Sent flat and unframed, with its manuscript line and a signed certificate of authenticity.','Sent flat and unframed. Each Illumination travels with a signed certificate of authenticity and a passage from the unpublished manuscript that inspired it.')]:
+        assert s.count(old)==1,(slug,old); s=s.replace(old,new)
+    if slug=='trust-the-rising-of-the-sun':
+        m=re.search(r'<img src="/assets/[^"]+" alt="The painting on its deckle-edged cotton rag sheet, float-mounted"',s); assert m
+        hand='<img src="/assets/hand-trust.jpg" alt="The painting held in one hand against a white wall, showing its size" loading="lazy" style="display: block; width: 100%; height: auto">\n<div style="padding: 14px 28px 72px; display: flex; justify-content: space-between; align-items: baseline; gap: 16px">\n<span style="font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; white-space: nowrap">In the hand</span>\n<span style="font-family: \'Spectral\', serif; font-style: italic; font-size: 11.5px; text-align: right">A5, as it really is</span>\n</div>\n'
+        s=s[:m.start()]+hand+s[m.start():]
+    s,n=QUOTE.subn(lambda m:m.group(1)+'<br><br>'.join(paras)+m.group(3),s,count=1); assert n==1,(slug,'quote')
+    return s
+LARGE={'something-in-me-began-to-move':('<div>60 × 40 cm</div>','<div>60 × 40 cm / 23.6 × 15.7 in</div>'),'she-comes-out-for-some-people':('<div>56 × 38 cm</div>','<div>56 × 38 cm / 22 × 15 in</div>')}
+OG=[('<meta property="og:title" content="Faye Pressly · Original paintings">','<meta property="og:title" content="Faye Pressly — Original Paintings">'),
+    ('<meta property="og:description" content="Original paintings by Faye Francesca Pressly, made in Mallorca. One of each, sent with a signed certificate of authenticity.">','<meta property="og:description" content="What I couldn’t put into words. Selected original works from Mallorca.">'),
+    ('<meta property="og:image" content="https://fayepressly.com/assets/13711de0c57d.jpg">','<meta property="og:image" content="https://fayepressly.com/assets/og-faye-pressly.jpg">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">')]
+SETBLOCK="""<section style="padding: 96px 0 0; display: flex; flex-direction: column; gap: 22px">
+<img src="/assets/8f5aded7e8f7.jpg" alt="All six Illuminations framed together in one sage frame, hung on a deep red wall" loading="lazy" style="display: block; width: 100%; height: auto">
+<div style="padding: 6px 28px 0; display: flex; flex-direction: column; gap: 16px">
+<p data-rise="0" style="margin: 0; font-family: 'Spectral', serif; font-size: 17px; line-height: 1.4">All six, together.</p>
+<p style="margin: 0; font-size: 10.5px; letter-spacing: 0.22em; line-height: 1.9; text-transform: uppercase; color: #e3b7b0">Vision. Power. Growth. Money. Letting go. Rest.</p>
+<p data-rise="300" style="margin: 0; font-family: 'Spectral', serif; font-style: italic; font-size: 14.5px; line-height: 1.55">Six things I have spent much of my adult life trying to understand.<br><br>I rather like the idea of them living together in someone else’s house.</p>
+<p style="margin: 8px 0 0; font-size: 10.5px; letter-spacing: 0.22em; line-height: 1.8; text-transform: uppercase">The complete Illuminations collection · Six original paintings · €600</p>
+<a href="/checkout/?work=illuminations-set" data-work="illuminations-set" style="align-self: flex-start; padding: 10px 0 6px; font-size: 12px; letter-spacing: 0.3em; text-transform: uppercase; color: #f2efe9; text-underline-offset: 7px">Collect the series</a>
+<p style="margin: 0; font-size: 11px; line-height: 1.8; letter-spacing: 0.06em; opacity: 0.85">Offered unframed. The bespoke framing shown is a suggestion for displaying the collection.</p>
+</div>
+</section>
+
+"""
+GAL=[('Six reminders for founders, from the natural world.','Six things I understood differently once I started paying attention to the natural world.'),
+     ('Each one began with a line from the books I’m writing on what nature can teach us about business.','At some point, I put down the manuscript and picked up a paintbrush.')]
 count={'links':0,'note':0,'sent':0}
 for root,_,files in os.walk(OUT):
     for f in files:
@@ -52,6 +96,17 @@ for root,_,files in os.walk(OUT):
             s,n=BIO_OLD.subn(BIO_NEW,s); assert n==1,('bio',p)
         if (f=='index.html' and root==OUT) or f=='404.html':
             for old,new in COLLECT:
+                assert s.count(old)==1,(old,p); s=s.replace(old,new)
+        slug=os.path.basename(root)
+        if f=='index.html' and slug in ILLUM: s=illum(slug,s)
+        if f=='index.html' and slug in LARGE:
+            assert s.count(LARGE[slug][0])==1,slug; s=s.replace(*LARGE[slug])
+        if f=='index.html' and root==OUT:
+            k=s.index('III · Elsewhere'); k=s.rindex('<section',0,k); s=s[:k]+SETBLOCK+s[k:]
+            for old,new in OG:
+                assert s.count(old)==1,old; s=s.replace(old,new)
+        if (f=='index.html' and root==OUT) or f=='404.html':
+            for old,new in GAL:
                 assert s.count(old)==1,(old,p); s=s.replace(old,new)
         assert 'buy.stripe.com' not in s and 'free collection' not in s, p
         s=s.replace('</body>',AVAIL+'</body>')
