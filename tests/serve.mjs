@@ -9,6 +9,7 @@ globalThis.fetch=async(url,init)=>{const u=new URL(url);if(u.host!=='api.stripe.
  if(m==='GET'&&p==='/products'){const ids=[...u.searchParams].filter(([k])=>k.startsWith('ids')).map(([,v])=>v);return ok({data:ids.map(i=>products[i]).filter(Boolean)})}
  if(m==='POST'&&p==='/products'){if(products[b.id])return err(400,'resource_already_exists');products[b.id]={id:b.id,metadata:b.metadata||{}};return ok(products[b.id])}
  if((x=p.match(/^\/products\/(\w+)$/))){const pr=products[x[1]];if(!pr)return err(404,'x');if(m==='POST')for(const [k,v] of Object.entries(b.metadata||{}))v===''?delete pr.metadata[k]:(pr.metadata[k]=v);return ok(pr)}
+ if(m==='GET'&&p==='/checkout/sessions'){return ok({data:Object.values(sessions).filter((s)=>s.status==='open')})}
  if(m==='POST'&&p==='/checkout/sessions'){const id='cs_test_'+ ++n;sessions[id]={id,status:'open',payment_status:'unpaid',client_secret:id+'_secret',metadata:b.metadata,shipping_options:b.shipping_options,payment_intent:'pi_'+n};return ok(sessions[id])}
  if((x=p.match(/^\/checkout\/sessions\/(\w+)\/expire$/))){sessions[x[1]].status='expired';return ok(sessions[x[1]])}
  if((x=p.match(/^\/checkout\/sessions\/(\w+)$/))){const s=sessions[x[1]];if(!s)return err(404,'x');if(m==='POST')s.shipping_options=b.shipping_options;return ok(s)}

@@ -34,13 +34,16 @@ with sync_playwright() as pw:
     addr(p,{'country':'AU','postal_code':'2000'}); assert p.text_content('#s-total')=='Delivery €42 · Total €167'
     p.screenshot(path='/home/claude/work/repo/tests/checkout.png',full_page=True)
     sid=p.evaluate("window.__sdk.clientSecret.replace('_secret','')")
-    # second visitor, same painting and the set → held
-    q=page_for(ctx); q.goto(B+'/checkout/?work=a-current'); q.wait_for_timeout(1500); assert 'middle of collecting' in q.text_content('#msg')
-    q.goto(B+'/checkout/?work=illuminations-set'); q.wait_for_timeout(1500); assert 'middle of collecting' in q.text_content('#msg')
+    # second and third visitors can look at the same painting and the set at the same time
+    q=page_for(ctx); q.goto(B+'/checkout/?work=a-current'); q.wait_for_selector('#fake',timeout=8000)
+    r=page_for(ctx); r.goto(B+'/checkout/?work=illuminations-set'); r.wait_for_selector('#fake',timeout=8000)
     # first visitor pays
     p.evaluate("window.__emit('confirm',{})"); assert p.evaluate('window.__confirmed')==1
     p.goto(B+'/__pay?id='+sid+'&a='+json.dumps({'country':'AU','postal_code':'2000'})); p.goto(B+'/thank-you/?session_id='+sid); p.wait_for_timeout(1200)
     assert p.text_content('#msg').startswith('Thank you, A Current is officially yours') and 'She will be wrapped' in p.text_content('#note'),p.text_content('#msg'); p.screenshot(path='/home/claude/work/repo/tests/thanks.png')
+    # the lookers are stopped: typing an address now says it's gone, and the form is taken away
+    addr(q,{'country':'ES','postal_code':'28001'}); assert 'just been spoken for' in q.text_content('#msg') and q.locator('#form-card').is_hidden(), q.text_content('#msg')
+    addr(r,{'country':'ES','postal_code':'28001'}); assert 'just been spoken for' in r.text_content('#msg')
     # sold everywhere
     q.goto(B+'/checkout/?work=a-current'); q.wait_for_timeout(1200); assert 'is spoken for' in q.text_content('#msg')
     q.goto(B+'/a-current/'); q.wait_for_timeout(1200); assert q.locator('a[data-work]').count()==0 and q.get_by_text('Spoken for',exact=True).count()==3

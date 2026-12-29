@@ -53,7 +53,6 @@ fetch('/api/checkout',{method:'POST',headers:{'content-type':'application/json'}
   var d=res.d;
   if(!res.ok){
     if(d.error==='sold') return say('This one is spoken for.','<a href="/">See the other paintings</a>');
-    if(d.error==='reserved') return say('Someone is in the middle of collecting this one.','If they change their mind it will be free again within half an hour. Or write to me at '+MAIL+'.');
     return say('Something went wrong on my side.','Nothing has been charged. Please try again, or write to me at '+MAIL+'.');
   }
   sessionId=d.session_id; price=d.work.price; $('back').href=d.work.page;
@@ -79,7 +78,7 @@ function start(d){
         busy=true; deliveryReady=false; $('s-total').textContent='Calculating delivery\u2026'; $('note').hidden=true;
         actions.runServerUpdate(function(){
           return fetch('/api/shipping',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({checkout_session_id:actions.getSession().id,shipping_details:addr})}).then(function(r){return r.json()}).then(function(j){ if(j.type==='error') throw new Error(j.message); return j });
-        }).then(function(){ deliveryReady=true; lastKey=key; total(actions); if(wantedPay){wantedPay=false;say('','Delivery has been added. Please check the total, then press Pay again.')} },function(err){ lastKey=''; $('s-total').textContent=''; say('',(err&&err.message&&err.message.indexOf('faye@')>-1)?err.message.replace('faye@phyli.studio',MAIL):'Delivery could not be calculated. Please check the address, or write to me at '+MAIL+'.'); })
+        }).then(function(){ deliveryReady=true; lastKey=key; total(actions); if(wantedPay){wantedPay=false;say('','Delivery has been added. Please check the total, then press Pay again.')} },function(err){ lastKey=''; $('s-total').textContent=''; if(err&&err.message&&err.message.indexOf('spoken for')>-1) return gone(); say('',(err&&err.message&&err.message.indexOf('faye@')>-1)?err.message.replace('faye@phyli.studio',MAIL):'Delivery could not be calculated. Please check the address, or write to me at '+MAIL+'.'); })
         .then(function(){ busy=false; if(pending){var p=pending;pending=null;update(p[0],p[1])} });
       }
       form.on('change',function(ev){
@@ -92,11 +91,13 @@ function start(d){
         if(busy){wantedPay=true;return say('','One moment, delivery is being calculated.')}
         if(!deliveryReady) return say('','Please complete your delivery address first so delivery can be calculated.');
         $('note').hidden=true;
-        Promise.resolve(actions.confirm({formConfirmEvent:ev})).catch(function(e){console.error(e)});
+        Promise.resolve(actions.confirm({formConfirmEvent:ev})).then(function(r){ if(r&&r.type==='error') soldCheck() }).catch(function(e){console.error(e); soldCheck()});
       });
     });
   });
 }
+function gone(){ $('form-card').hidden=true; $('foot').hidden=true; $('s-total').textContent=''; say('This one has just been spoken for.','Nothing has been charged. <a href="/">See the other paintings</a>') }
+function soldCheck(){ fetch('/api/availability').then(function(r){return r.json()}).then(function(d){ if(d.works&&d.works[work]==='sold') gone() }).catch(function(){}) }
 function total(actions){
   try{ var s=actions.getSession(), o=s.shippingOptions||[], sel=(s.shipping&&s.shipping.shippingOption)||o[0];
     if(o.length===1&&sel&&typeof sel.minorUnitsAmount==='number') $('s-total').textContent='Delivery '+eur(sel.minorUnitsAmount)+' \u00b7 Total '+eur(price+sel.minorUnitsAmount);

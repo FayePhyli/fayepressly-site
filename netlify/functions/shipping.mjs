@@ -10,6 +10,7 @@ export default async (req) => {
     const { checkout_session_id, shipping_details } = await req.json();
     if (!/^cs_[A-Za-z0-9_]+$/.test(checkout_session_id || '')) return json({ type: 'error', message: 'Something went wrong. Please refresh and try again.' });
     const options = await setDelivery(checkout_session_id, shipping_details);
+    if (options?.sold) return json({ type: 'error', message: 'This one has just been spoken for.' });
     if (!options) return json({ type: 'error', message: UNSUPPORTED_MESSAGE });
     return json({ type: 'object', value: { succeeded: true } });
   } catch (e) {

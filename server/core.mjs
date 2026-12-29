@@ -42,13 +42,12 @@ export async function loadProducts(works) {
   return Object.fromEntries(works.map((w) => [w, found[productId(w)] || null]));
 }
 
-const ownState = (p) => (!p ? 'available' : p.metadata?.status === 'sold' ? 'sold' : Number(p.metadata?.reserved_until || 0) > now() ? 'reserved' : 'available');
+// First to pay wins: opening the checkout holds nothing. A painting is either sold or available.
+const ownState = (p) => (p?.metadata?.status === 'sold' ? 'sold' : 'available');
 
-// State of a work taking its linked works into account. ignoreSession lets a buyer keep their own hold.
-export function stateOf(work, products, ignoreSession) {
-  const mine = (p) => ignoreSession && p?.metadata?.reserved_session === ignoreSession;
-  const states = [work, ...LINKED[work]].map((w) => (mine(products[w]) ? 'available' : ownState(products[w])));
-  return states.includes('sold') ? 'sold' : states.includes('reserved') ? 'reserved' : 'available';
+// State of a work taking its linked works into account (the set and its six singles).
+export function stateOf(work, products) {
+  return [work, ...LINKED[work]].some((w) => ownState(products[w]) === 'sold') ? 'sold' : 'available';
 }
 
 export async function availability() {
@@ -72,7 +71,7 @@ export async function createCheckout(work, origin) {
   const w = WORKS[work];
   if (!w) return { error: 'unknown', status: 404 };
   const all = [work, ...LINKED[work]];
-  let products = await loadProducts(all);
+  const products = await loadProducts(all);
   const state = stateOf(work, products);
   if (state !== 'available') return { error: state, status: 409 };
   await ensureProduct(work, products[work]);
@@ -92,23 +91,19 @@ export async function createCheckout(work, origin) {
     payment_intent_data: { metadata: { work }, description: w.title },
   });
 
-  await stripe('POST', '/products/' + productId(work), { metadata: { reserved_until: expires, reserved_session: session.id } });
-
-  // Two people can press Collect in the same second. Wait a moment, look again, and let only the holder through.
-  await new Promise((r) => setTimeout(r, 400 + Math.random() * 500));
-  products = await loadProducts(all);
-  const lost = products[work]?.metadata?.reserved_session !== session.id || stateOf(work, products, session.id) !== 'available';
-  if (lost) {
-    await stripe('POST', `/checkout/sessions/${session.id}/expire`).catch(() => {});
-    return { error: 'reserved', status: 409 };
-  }
   return { client_secret: session.client_secret, session_id: session.id };
 }
 
 export async function setDelivery(sessionId, shippingDetails) {
   const session = await stripe('GET', '/checkout/sessions/' + sessionId);
   const work = session.metadata?.work;
-  if (session.status !== 'open' || !WORKS[work]) return null;
+  if (!WORKS[work]) return null;
+  // Someone else may have paid while this buyer was typing.
+  if (session.status !== 'complete' && stateOf(work, await loadProducts([work, ...LINKED[work]])) === 'sold') {
+    if (session.status === 'open') await stripe('POST', `/checkout/sessions/${sessionId}/expire`).catch(() => {});
+    return { sold: true };
+  }
+  if (session.status !== 'open') return null;
   const address = shippingDetails?.address || shippingDetails;
   const options = deliveryOptions(work, address);
   if (!options) return null;
@@ -123,7 +118,15 @@ export async function release(sessionId) {
   const work = session.metadata?.work;
   if (!WORKS[work]) return;
   if (session.status === 'open') await stripe('POST', `/checkout/sessions/${sessionId}/expire`).catch(() => {});
-  if (session.status !== 'complete') await clearHold(work, sessionId);
+}
+
+// Once a painting is paid for, close every other open checkout for it (and for the set / its singles) so nobody else can pay.
+export async function expireOthers(work, keepSessionId) {
+  const works = [work, ...LINKED[work]];
+  const open = await stripe('GET', '/checkout/sessions', { status: 'open', limit: 100 });
+  const others = (open.data || []).filter((s) => s.id !== keepSessionId && works.includes(s.metadata?.work));
+  await Promise.all(others.map((s) => stripe('POST', `/checkout/sessions/${s.id}/expire`).catch(() => {})));
+  return others.length;
 }
 
 export async function clearHold(work, sessionId) {
@@ -140,7 +143,10 @@ export async function recordSale(session) {
   const p = (await loadProducts([work]))[work];
   const flags = {};
   if (p?.metadata?.status === 'sold' && p.metadata.sold_session !== session.id) flags.attention = 'DUPLICATE SALE: this painting was already sold. Refund this payment.';
-  else if (p?.metadata?.status !== 'sold') await stripe('POST', '/products/' + productId(work), { metadata: { status: 'sold', sold_session: session.id, sold_at: now(), reserved_until: '', reserved_session: '' } });
+  else if (p?.metadata?.status !== 'sold') {
+    await stripe('POST', '/products/' + productId(work), { metadata: { status: 'sold', sold_session: session.id, sold_at: now(), reserved_until: '', reserved_session: '' } });
+    await expireOthers(work, session.id).catch((e) => console.error('expireOthers', e));
+  }
 
   // Check the delivery charge that was actually paid against the table.
   const details = session.collected_information?.shipping_details || session.shipping_details;
