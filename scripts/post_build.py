@@ -11,9 +11,9 @@ shutil.copytree(SRC,OUT)
 
 AVAIL='''<script>
 (function(){fetch('/api/availability').then(function(r){return r.json()}).then(function(d){var w=d.works||{};
-document.querySelectorAll('a[data-work]').forEach(function(a){if(w[a.dataset.work]!=='sold')return;var s=document.createElement('span');s.textContent='%s';s.style.cssText=a.style.cssText+';opacity:.75;cursor:default';a.replaceWith(s)});
-document.querySelectorAll('[data-work-price]').forEach(function(e){if(w[e.dataset.workPrice]==='sold')e.textContent=e.textContent.replace(/\\u20ac\\d+/,'%s')});
-document.querySelectorAll('[data-work-card]').forEach(function(a){if(w[a.dataset.workCard]!=='sold')return;var s=document.createElement('span');s.textContent='%s';s.style.cssText='font-size:10px;letter-spacing:.24em;text-transform:uppercase;opacity:.75';a.appendChild(s)});
+document.querySelectorAll('a[data-work]').forEach(function(a){if(w[a.dataset.work]!=='sold')return;var s=document.createElement('span');s.textContent='%s';s.style.cssText=a.style.cssText+';color:#e3b7b0;cursor:default';a.replaceWith(s)});
+document.querySelectorAll('[data-work-price]').forEach(function(e){if(w[e.dataset.workPrice]==='sold')e.innerHTML=e.textContent.replace(/\\u20ac\\d+/,'<span style="color:#e3b7b0">%s</span>')});
+document.querySelectorAll('[data-work-card]').forEach(function(a){if(w[a.dataset.workCard]!=='sold')return;var s=document.createElement('span');s.textContent='%s';s.style.cssText='font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:#e3b7b0';a.appendChild(s)});
 }).catch(function(){})})();
 </script>
 ''' % (SOLD_WORD,SOLD_WORD,SOLD_WORD)
@@ -34,6 +34,7 @@ for root,_,files in os.walk(OUT):
         for slug in set(LINKS.values()):
             s=re.sub(r'<span>(\d+ × \d+ cm · €\d+)</span>(\s*<a href="/%s/")'%slug, r'<span data-work-price="%s">\1</span>\2'%slug, s)
             s=re.sub(r'(<a href="/%s/" style="display: ?flex[^>]*)>'%slug, r'\1 data-work-card="%s">'%slug, s)
+        s=re.sub(r'(data-work-card="[a-z-]+">\s*<span[^>]*><img [^>]*style="display: block; width: 100%; height: auto)"', r'\1; aspect-ratio: 5 / 7; object-fit: cover"', s)
         s=re.sub(r'(<a href="/[a-z-]+/"[^>]*) data-work-card="([a-z-]+)">((?:(?!</a>).)*?)<span style="margin: 0 5%; font-size: 12.5px; letter-spacing: 0.08em">(A3 · €\d+)</span>', r'\1>\3<span data-work-price="\2" style="margin: 0 5%; font-size: 12.5px; letter-spacing: 0.08em">\4</span>', s, flags=re.S)
         assert 'buy.stripe.com' not in s and 'free collection' not in s, p
         s=s.replace('</body>',AVAIL+'</body>')

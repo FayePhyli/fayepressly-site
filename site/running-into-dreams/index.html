@@ -146,9 +146,9 @@ renderVals() { return {}; }
 </script>
 <script>
 (function(){fetch('/api/availability').then(function(r){return r.json()}).then(function(d){var w=d.works||{};
-document.querySelectorAll('a[data-work]').forEach(function(a){if(w[a.dataset.work]!=='sold')return;var s=document.createElement('span');s.textContent='Spoken for';s.style.cssText=a.style.cssText+';opacity:.75;cursor:default';a.replaceWith(s)});
-document.querySelectorAll('[data-work-price]').forEach(function(e){if(w[e.dataset.workPrice]==='sold')e.textContent=e.textContent.replace(/\u20ac\d+/,'Spoken for')});
-document.querySelectorAll('[data-work-card]').forEach(function(a){if(w[a.dataset.workCard]!=='sold')return;var s=document.createElement('span');s.textContent='Spoken for';s.style.cssText='font-size:10px;letter-spacing:.24em;text-transform:uppercase;opacity:.75';a.appendChild(s)});
+document.querySelectorAll('a[data-work]').forEach(function(a){if(w[a.dataset.work]!=='sold')return;var s=document.createElement('span');s.textContent='Spoken for';s.style.cssText=a.style.cssText+';color:#e3b7b0;cursor:default';a.replaceWith(s)});
+document.querySelectorAll('[data-work-price]').forEach(function(e){if(w[e.dataset.workPrice]==='sold')e.innerHTML=e.textContent.replace(/\u20ac\d+/,'<span style="color:#e3b7b0">Spoken for</span>')});
+document.querySelectorAll('[data-work-card]').forEach(function(a){if(w[a.dataset.workCard]!=='sold')return;var s=document.createElement('span');s.textContent='Spoken for';s.style.cssText='font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:#e3b7b0';a.appendChild(s)});
 }).catch(function(){})})();
 </script>
 </body>
